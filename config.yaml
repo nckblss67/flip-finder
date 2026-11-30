@@ -1,0 +1,241 @@
+# Flip Finder settings. Change anything here, then restart the service.
+# Money is in pounds (£). Distances are in miles.
+
+home_postcode: ""               # set HOME_POSTCODE in .env (and as a GitHub secret) so it stays private
+radius_miles: 25
+max_drive_minutes: 40          # one way. Anything further is skipped.
+max_buy_price: 80
+min_profit: 40                 # after diesel and cleaning. /threshold in Telegram overrides this.
+extra_profit_per_mile: 1.00    # extra £ required per mile beyond free_miles (one way)
+free_miles: 10                 # no distance surcharge inside this many miles (one way)
+unknown_condition_max_price: 15  # "does it work?" listings only alert at or under this price
+vehicle_mpg: 28                # rough estimate for a diesel pickup; change if you learn the real figure
+diesel_price_per_litre: 1.97   # UK average, mid-November 2026 (about 197p/litre)
+cleaning_allowance: 8
+resale_fee_percent: 0          # 0 for Facebook local. Set e.g. 12.8 if you resell on eBay.
+quiet_hours: "23:00-07:00"     # alerts found in this window are held until it ends...
+quiet_hours_override_profit: 80  # ...unless profit is at least this much
+timezone: "Europe/London"
+allow_integrated: false
+exclude_trade_sellers: true
+
+brand_tiers:
+  premium: [Miele, Bosch, Siemens, AEG, Samsung, LG]
+  mid: [Hotpoint, Zanussi, Haier, Whirlpool]
+  budget: [Beko, Indesit, Hoover, Candy]
+  # Any brand not listed (including shop own-brands) counts as budget.
+
+# What a working, cleaned machine realistically sells for locally (conservative).
+# Starting point from Gateshead/UK Gumtree asking prices, Nov 2026: budget washers ask ~£80,
+# mid ~£100, premium (Bosch etc.) ~£100-130+. Set a bit below asking, since asking prices run high.
+# Adjust these from your own sales; stage 3 replaces them with real local comps.
+seed_resale_prices:
+  washing_machine: {premium: 130, mid: 95, budget: 75}
+  tumble_dryer:    {premium: 110, mid: 85, budget: 65}
+  washer_dryer:    {premium: 150, mid: 110, budget: 85}
+
+resale_adjustments:
+  old_age_years: 8               # machines this old or older...
+  old_age_multiplier: 0.85       # ...are priced at 85% of the seed price
+  large_capacity_kg: 9           # machines this big or bigger...
+  large_capacity_multiplier: 1.10  # ...are priced at 110%
+  round_to: 5                    # round the resale estimate down to the nearest £5
+
+# Listings whose title or description contains any of these are rejected before the AI sees them.
+reject_phrases:
+  - spares
+  - repairs
+  - spares or repair
+  - for parts
+  - not working
+  - doesn't work
+  - does not work
+  - faulty
+  - fault
+  - faults
+  - error code
+  - leaking
+  - leaks
+  - leak
+  - drum noise
+  - noisy drum
+  - bearing
+  - bearings
+  - won't spin
+  - wont spin
+  - not spinning
+  - won't drain
+  - wont drain
+  - not draining
+  - not heating
+  - doesn't heat
+  - untested
+  - smashed
+  - cracked
+  - door seal split
+  - split seal
+  - missing parts
+  - needs repair
+  - needs attention
+  - broken
+  - broke
+  - stopped working
+  - stopped spinning
+  - packed in
+  - tripping
+  - trips the
+  - never worked
+  - not tested
+  - error
+  - errors
+  - occasional issue
+  - occasionally displays
+  - occasionally shows
+  - intermittent
+  - has an issue
+  - slight issue
+  - minor issue
+  - small issue
+  - issue with
+  - problem with
+  - slight problem
+  - small problem
+  - sold pending
+  - pending collection
+  - age range
+
+# Listings whose TITLE contains any of these are parts or accessories, not machines.
+non_appliance_phrases:
+  - pedestal
+  - stacking kit
+  - stacking unit
+  - plumbing kit
+  - stack kit
+  - vent kit
+  - vent hose
+  - door seal
+  - door handle
+  - door trim
+  - door glass
+  - door hinge
+  - door lock
+  - soap drawer
+  - detergent drawer
+  - drum only
+  - motor
+  - drain pump
+  - pcb
+  - control board
+  - heating element
+  - drive belt
+  - shock absorber
+  - wanted
+  - "wtb"
+  - unwanted
+  - for cash
+  - cash for
+  - cash paid
+  - bought for
+  - we buy
+  - we collect
+  - carpet washer
+  - carpet cleaner
+  - spot washer
+  - spotwash
+  - upholstery
+  - pressure washer
+  - power washer
+  - window washer
+  - car washer
+  - toy
+  - kids
+  - children's
+  - play kitchen
+  - scrap
+  - caravan
+
+# Gumtree trade/refurb sellers (only used when exclude_trade_sellers is true).
+trade_phrases:
+  - month warranty
+  - months warranty
+  - month guarantee
+  - months guarantee
+  - refurbished
+  - reconditioned
+  - free delivery
+  - delivery available
+  - fitting available
+  - we buy
+  - our showroom
+
+search_terms:
+  - washing machine
+  - washer
+  - tumble dryer
+  - dryer
+  - washer dryer
+  - heat pump dryer
+  - condenser dryer
+  - Bosch
+  - Samsung
+  - LG
+  - Miele
+  - Siemens
+  - AEG
+  - Hotpoint
+  - Indesit
+  - Beko
+  - Hoover
+  - Candy
+  - Zanussi
+  - Haier
+  - Whirlpool
+
+sources:
+  ebay:
+    enabled: false               # TURN BACK ON (true) once eBay approves the developer account and the keys are in .env
+    interval_minutes: 5
+    include_auctions: true
+    auction_max_hours_left: 12   # only auctions ending within this many hours
+    category_ids: []             # leave empty: found automatically from eBay's category list
+  gumtree:
+    enabled: true
+    interval_minutes: 10
+    # FREE: reads Gumtree's public search pages directly (no login, no Apify).
+    # Searches these categories near home_postcode, newest first, up to max_buy_price.
+    # Washer dryers are listed under washing-machines on Gumtree.
+    categories: [washing-machines, tumble-dryers]
+    pages_per_category: 1        # 25 newest listings per category each check is plenty every 10 min
+  facebook:
+    enabled: true
+    interval_minutes: 30
+    # Uses Apify's FREE plan ($5 credit/month, no card): public listings only, never your account.
+    # "Only new listings" mode: a check with nothing new costs ~$0.00005, each new listing ~$0.0015,
+    # so every 30 minutes comes to roughly $2/month. Needs APIFY_TOKEN.
+    actor_id: "curious_coder/facebook-marketplace"
+    search_terms: [washing machine, tumble dryer]
+    max_pages: 1
+
+ai:
+  # false = FREE rule-based checks (fault words, "works perfectly" etc. in the text).
+  # true  = Claude also reads the text and photos (a fraction of a penny per listing; needs
+  #         ANTHROPIC_API_KEY with credit). Only listings that pass every free check reach it.
+  enabled: false
+  model: "claude-haiku-5-5"
+  photos: 2
+  input_usd_per_million: 0.10    # used to track spend against the monthly cap
+  output_usd_per_million: 0.50
+  min_confidence: 0.4            # below this, condition is treated as unknown
+
+budget:
+  monthly_cap_gbp: 3.5           # keeps Facebook (Apify) inside Apify's free $5/month. Pauses it when reached.
+  usd_to_gbp: 0.79
+
+routing:
+  fallback_factor: 1.3           # straight-line miles x this when routing fails
+  fallback_speed_mph: 30         # used to estimate drive time when routing fails
+
+messages:
+  working: "Hi, is this still available? I can collect today with cash."
+  unknown_condition: "Hi, is this still available, and is it in full working order? If so I can collect today with cash."
+  auction: "(Auction: bid on eBay, no message needed.)"

@@ -1,0 +1,72 @@
+name: Flip Finder
+
+# Runs on GitHub's free computers, so it works with the laptop off.
+# Public repos get unlimited free run time, so it checks every 10 minutes.
+on:
+  schedule:
+    - cron: "*/10 * * * *"   # every 10 minutes (GitHub may start it a few minutes late)
+  workflow_dispatch: {}        # "Run workflow" button for a manual run
+
+concurrency:
+  group: flipfinder
+  cancel-in-progress: false
+
+permissions:
+  contents: write   # only for the keep-alive commit below
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install
+        run: pip install -q -r requirements.txt
+
+      # The database remembers which listings were already seen, the Telegram
+      # command position and settings like /pause and /threshold between runs.
+      - name: Restore memory from last run
+        uses: actions/cache/restore@v4
+        with:
+          path: state
+          key: flipfinder-state-${{ github.run_id }}
+          restore-keys: flipfinder-state-
+
+      - name: Scan and alert
+        env:
+          HOME_POSTCODE: ${{ secrets.HOME_POSTCODE }}
+          ORS_API_KEY: ${{ secrets.ORS_API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          EBAY_CLIENT_ID: ${{ secrets.EBAY_CLIENT_ID }}
+          EBAY_CLIENT_SECRET: ${{ secrets.EBAY_CLIENT_SECRET }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          PYTHONIOENCODING: utf-8
+        run: python -m flipfinder --db state/flipfinder.db run --scheduled
+
+      - name: Save memory for next run
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: state
+          key: flipfinder-state-${{ github.run_id }}-${{ github.run_attempt }}
+
+      # GitHub pauses schedules in public repos after 60 days with no commits.
+      # This makes an empty commit if the last one is more than 50 days old.
+      - name: Keep the schedule alive
+        if: github.event_name == 'schedule'
+        run: |
+          last=$(git log -1 --format=%ct)
+          if [ $(( $(date +%s) - last )) -gt $(( 50 * 86400 )) ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit --allow-empty -m "Keep-alive (stops GitHub pausing the schedule)"
+            git push
+          fi

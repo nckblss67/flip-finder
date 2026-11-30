@@ -1,0 +1,6 @@
+anthropic>=0.70
+requests>=2.31
+PyYAML>=6.0
+python-dotenv>=1.0
+tzdata>=2024.1
+pytest>=8.0

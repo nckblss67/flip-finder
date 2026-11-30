@@ -1,0 +1,16 @@
+[Unit]
+Description=Flip Finder (washing machine / dryer deal alerts)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=flipfinder
+WorkingDirectory=/opt/flipfinder
+ExecStart=/opt/flipfinder/.venv/bin/python -m flipfinder run
+Restart=always
+RestartSec=30
+# Secrets come from /opt/flipfinder/.env (readable only by the flipfinder user).
+
+[Install]
+WantedBy=multi-user.target

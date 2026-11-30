@@ -1,0 +1,10 @@
+.env
+*.db
+*.db-journal
+__pycache__/
+.venv/
+.pytest_cache/
+logs/
+BUILD_BRIEF.md
+deploy/server-public-key.txt
+state/

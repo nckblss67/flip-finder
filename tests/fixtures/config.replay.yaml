@@ -1,0 +1,16 @@
+# Used only by the tests and the offline replay demo.
+# Takes everything from the real config.yaml, then swaps in fixed EXAMPLE numbers
+# so the tests give the same answers whatever you set in your own config.
+base: ../../config.yaml
+
+vehicle_mpg: 28
+diesel_price_per_litre: 1.45
+min_profit: 40
+max_buy_price: 80
+max_drive_minutes: 40
+cleaning_allowance: 8
+resale_fee_percent: 0
+seed_resale_prices:
+  washing_machine: {premium: 140, mid: 100, budget: 80}
+  tumble_dryer:    {premium: 120, mid: 85, budget: 70}
+  washer_dryer:    {premium: 160, mid: 120, budget: 95}

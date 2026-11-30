@@ -1,6 +1,7 @@
 """Where is the seller, and how far is the round trip?"""
 from __future__ import annotations
 
+import hashlib
 import logging
 import math
 import re
@@ -36,7 +37,8 @@ class Geo:
     # ---------- geocoding ----------
     def home(self) -> tuple[float, float, str]:
         if self._home is None:
-            hit = self.geocode(self.cfg["home_postcode"])
+            # Not cached: the saved memory must not contain the home postcode.
+            hit = self.geocode(self.cfg["home_postcode"], cache=False)
             if hit is None:
                 if self.offline:
                     hit = (54.9496, -1.5641, "Home")  # fixed point for the offline tests only
@@ -45,11 +47,19 @@ class Geo:
             self._home = hit
         return self._home
 
-    def geocode(self, text: str) -> tuple[float, float, str] | None:
+    def geocode(self, text: str, cache: bool = True) -> tuple[float, float, str] | None:
         """Postcode, outcode or town name -> (lat, lon, place name)."""
         q = (text or "").strip()
         if not q:
             return None
+        if not cache:
+            if self.offline:
+                return None
+            try:
+                return self._geocode_live(q)
+            except requests.RequestException as e:
+                log.info("Geocode failed for %r: %s", q, e)
+                return None
         key = q.lower()
         cached = self.db.geocache_get(key)
         if cached:
@@ -140,7 +150,8 @@ class Geo:
         )
 
     def _route(self, a, b) -> tuple[float, float] | None:
-        key = f"{a[0]:.3f},{a[1]:.3f}>{b[0]:.3f},{b[1]:.3f}"
+        # Hashed, so the saved memory doesn't reveal the home location.
+        key = hashlib.sha256(f"{a[0]:.3f},{a[1]:.3f}>{b[0]:.3f},{b[1]:.3f}".encode()).hexdigest()[:24]
         cached = self.db.routecache_get(key)
         if cached:
             return cached["miles"], cached["minutes"]
